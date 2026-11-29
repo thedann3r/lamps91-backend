@@ -145,3 +145,53 @@
   "received_by": "Finance Officer",
   "notes": "Postman receipt test"
 }
+
+{
+  "supplier_name": "Postman Test Supplier",
+  "contact_person": "Test Contact",
+  "phone": "0799000002",
+  "email": "postman.supplier@example.com",
+  "county": "Nairobi",
+  "products_supplied": "Solar equipment"
+}
+
+{
+  "supplier_id": 1,
+  "required_date": "2026-12-15",
+  "expected_delivery": "2026-12-20",
+  "notes": "Postman purchase order test",
+  "items": [
+    {
+      "product_id": 1,
+      "quantity_ordered": 5,
+      "unit_price": 20000
+    }
+  ]
+}
+
+{
+  "transaction_type": "grn",
+  "product_id": 1,
+  "quantity_change": 2,
+  "reference_number": "POSTMAN-PO-TEST",
+  "unit_cost": 20000,
+  "notes": "Two units received for the test purchase order"
+}
+
+{
+  "supplier_id": 1,
+  "purchase_order_id": 1,
+  "invoice_number": "POSTMAN-SI-20261129-01",
+  "invoice_date": "2026-11-29",
+  "due_date": "2026-12-29",
+  "reference": "Postman supplier invoice test",
+  "items": [
+    {
+      "product_id": 1,
+      "item_description": "Postman test item",
+      "quantity": 3,
+      "unit_price": 20000,
+      "vat_status": "vatable"
+    }
+  ]
+}
