@@ -195,3 +195,12 @@
     }
   ]
 }
+
+{
+  "supplier_invoice_id": 1,
+  "payment_method": "bank_transfer",
+  "payment_date": "2026-11-29",
+  "transaction_reference": "POSTMAN-SPAY-001",
+  "amount_paid": 10000,
+  "notes": "Partial payment test"
+}

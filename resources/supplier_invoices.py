@@ -258,7 +258,8 @@ class SupplierPaymentResource(Resource):
         # Reverse invoice balance
         invoice = payment.supplier_invoice
         if invoice:
-            invoice.amount_paid = float(invoice.amount_paid or 0) - payment.amount_paid
+            payment_amount = float(payment.amount_paid or 0)
+            invoice.amount_paid = float(invoice.amount_paid or 0) - payment_amount
             invoice.balance_due = float(invoice.invoice_total or 0) - invoice.amount_paid
             
             if invoice.balance_due <= 0:
