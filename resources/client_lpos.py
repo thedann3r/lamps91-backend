@@ -5,7 +5,8 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from models import db, ClientLPO, Quotations, Customers, Users
 from resources.decorators import sales_required, admin_required, finance_required
 from resources.pdf_generator import generate_lpo_pdf
-from datetime import datetime
+from resources.crud import calculate_invoice_totals
+from datetime import datetime, timedelta
 from io import BytesIO
 import os
 import uuid
@@ -237,7 +238,7 @@ class ClientLPOConvertToInvoice(Resource):
             return {"error": "Only approved LPOs can be converted to invoices!"}, 400
         
         # Check if invoice already exists
-        if lpo.invoice:
+        if Invoices.query.filter_by(quotation_id=quotation.id, deleted_at=None).first():
             return {"error": "Invoice already exists for this LPO!"}, 400
         
         quotation = lpo.quotation

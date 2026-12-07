@@ -204,3 +204,29 @@
   "amount_paid": 10000,
   "notes": "Partial payment test"
 }
+
+{
+  "project_name": "Postman Test Project",
+  "customer_id": 1,
+  "location": "Nairobi",
+  "contract_value": 69600,
+  "start_date": "2026-12-03",
+  "end_date": "2026-12-20",
+  "assigned_engineer": "Postman Engineer",
+  "assigned_technicians": "Test Team",
+  "status": "planning",
+  "notes": "Engineer workflow test"
+}
+
+# {
+#   "category_name": "postman-test-category",
+#   "is_exempt": false,
+#   "vat_rate": 0.16,
+#   "description": "Temporary Postman test category"
+# }
+
+{
+  "quotation_id": 2,
+  "lpo_date": "2026-12-07",
+  "notes": "Postman LPO workflow test"
+}
