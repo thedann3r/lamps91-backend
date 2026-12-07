@@ -237,13 +237,13 @@ class ClientLPOConvertToInvoice(Resource):
         if lpo.status != "approved":
             return {"error": "Only approved LPOs can be converted to invoices!"}, 400
         
-        # Check if invoice already exists
-        if Invoices.query.filter_by(quotation_id=quotation.id, deleted_at=None).first():
-            return {"error": "Invoice already exists for this LPO!"}, 400
-        
         quotation = lpo.quotation
         if not quotation:
             return {"error": "Quotation not found!"}, 404
+
+        # Invoices are linked to quotations; ClientLPO has no invoice relationship.
+        if Invoices.query.filter_by(quotation_id=quotation.id, deleted_at=None).first():
+            return {"error": "Invoice already exists for this LPO!"}, 400
         
         # Generate invoice number
         last_invoice = Invoices.query.order_by(Invoices.id.desc()).first()
