@@ -300,6 +300,7 @@ class ResetPassword(Resource):
 <form method="post" action="/reset-password">
 <input type="hidden" name="token" value="{token}">
 <label>New password<br><input name="password" type="password" required minlength="8" autocomplete="new-password"></label><br><br>
+<label>Confirm new password<br><input name="confirm_password" type="password" required minlength="8" autocomplete="new-password"></label><br><br>
 <button type="submit">Reset password</button>
 </form></body></html>""", 200, {"Content-Type": "text/html; charset=utf-8"}
 
@@ -307,8 +308,11 @@ class ResetPassword(Resource):
         data = request.get_json(silent=True) or request.form.to_dict()
         token = data.get("token")
         password = data.get("password")
-        if not token or not password:
-            return {"error": "Token and new password are required!"}, 400
+        confirm_password = data.get("confirm_password")
+        if not token or not password or not confirm_password:
+            return {"error": "Token, new password, and password confirmation are required!"}, 400
+        if password != confirm_password:
+            return {"error": "Passwords do not match!"}, 400
         valid_password, message = validate_password_strength(password)
         if not valid_password:
             return {"error": message}, 400
