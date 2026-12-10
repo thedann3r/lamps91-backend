@@ -230,3 +230,13 @@
   "lpo_date": "2026-12-07",
   "notes": "Postman LPO workflow test"
 }
+
+{
+  "customer_id": 1,
+  "invoice_id": 1,
+  "payment_method": "mpesa",
+  "transaction_reference": "POSTMAN-RECEIPT-EMAIL-001",
+  "amount_received": 1000,
+  "received_by": "Finance Officer",
+  "notes": "Receipt email test"
+}

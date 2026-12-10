@@ -7,6 +7,68 @@ from email.mime.text import MIMEText
 from email import encoders
 from email.utils import formatdate
 
+
+def send_email(to_email, subject, body):
+    """Send a plain-text email using the application's SMTP settings."""
+    smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+    smtp_port = int(os.getenv("SMTP_PORT", 587))
+    from_email = os.getenv("EMAIL_FROM")
+    password = os.getenv("EMAIL_PASSWORD")
+
+    if not from_email or not password:
+        return {"error": "Email configuration incomplete"}
+
+    msg = MIMEMultipart()
+    msg["From"] = from_email
+    msg["To"] = to_email
+    msg["Subject"] = subject
+    msg["Date"] = formatdate(localtime=True)
+    msg.attach(MIMEText(body, "plain", "utf-8"))
+
+    try:
+        with smtplib.SMTP(smtp_server, smtp_port, timeout=20) as server:
+            server.starttls()
+            server.login(from_email, password)
+            server.send_message(msg)
+        return {"status": 200, "message": "Email sent successfully!"}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+def send_welcome_email(email, name):
+    subject = "Welcome to LAMPS91 Energies Ltd"
+    body = (
+        f"Hello {name},\n\n"
+        "Your LAMPS91 account has been created. You can now sign in with your email "
+        "and the password you chose or were given by your administrator.\n\n"
+        "For help, contact info@lamps91.co.ke.\n\nLAMPS91 Energies Ltd"
+    )
+    return send_email(email, subject, body)
+
+
+def send_password_reset_email(email, reset_link):
+    subject = "LAMPS91 Password Reset Request"
+    body = (
+        "Hello,\n\n"
+        f"Use this link to reset your LAMPS91 password:\n{reset_link}\n\n"
+        "This link expires in 15 minutes and can only be used once. "
+        "If you did not request a reset, you can ignore this email.\n\n"
+        "LAMPS91 Energies Ltd"
+    )
+    return send_email(email, subject, body)
+
+
+def send_account_update_email(email, name, changed_fields):
+    subject = "LAMPS91 Account Details Updated"
+    body = (
+        f"Hello {name},\n\n"
+        "The following details on your LAMPS91 account were changed: "
+        f"{', '.join(changed_fields)}.\n\n"
+        "If you did not expect this change, contact your administrator.\n\n"
+        "LAMPS91 Energies Ltd"
+    )
+    return send_email(email, subject, body)
+
 def send_email_with_pdf(to_email, subject, html_content, pdf_buffer, pdf_filename, cc_email=None):
     """Send email with PDF attachment using SMTP"""
     

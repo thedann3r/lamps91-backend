@@ -11,7 +11,10 @@ import os
 from datetime import timedelta
 from resources.pdf_routes import QuotationPDF, InvoicePDF, ReceiptPDF
 from resources.email_routes import SendQuotationEmail, SendInvoiceEmail, SendReceiptEmail
-from resources.authentication import Register, Login, RefreshToken, Logout
+from resources.authentication import (
+    Register, Login, RefreshToken, Logout,
+    UserList, UserResource, ForgotPassword, ResetPassword,
+)
 from resources.crud import (    
     Customer, CustomerResource,
     Product, ProductResource,
@@ -79,6 +82,7 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "default_secret_key")
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
 app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(days=30)
+app.config["PASSWORD_RESET_URL"] = os.getenv("PASSWORD_RESET_URL")
 
 db.init_app(app)
 migrate = Migrate(app, db)
@@ -146,6 +150,10 @@ api.add_resource(Register, "/register")
 api.add_resource(Login, "/login")
 api.add_resource(RefreshToken, "/refresh")
 api.add_resource(Logout, "/logout")
+api.add_resource(UserList, "/users")
+api.add_resource(UserResource, "/users/<int:user_id>")
+api.add_resource(ForgotPassword, "/forgot-password")
+api.add_resource(ResetPassword, "/reset-password")
 
 
 api.add_resource(SalesReport, "/reports/sales")
