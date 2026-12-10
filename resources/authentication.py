@@ -1,14 +1,15 @@
-from flask import request, current_app
+from flask import request, current_app, Response
 from flask_restful import Resource
 from flask_bcrypt import Bcrypt
 from flask_jwt_extended import create_access_token, create_refresh_token, jwt_required, get_jwt_identity
 from models import db, Users
-from datetime import datetime, timedelta
+from datetime import datetime
 import hashlib
+import hmac
 from html import escape
-import secrets
 import re
 from urllib.parse import urlencode
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from resources.decorators import admin_required
 from resources.email_utils import (
     send_account_update_email,
@@ -18,6 +19,22 @@ from resources.email_utils import (
 
 bcrypt = Bcrypt()
 USER_ROLES = {"admin", "finance_officer", "store_manager", "engineer", "sales_officer"}
+
+
+def _reset_secret():
+    return current_app.config.get("PASSWORD_RESET_SECRET_KEY") or current_app.config["JWT_SECRET_KEY"]
+
+
+def _reset_serializer():
+    return URLSafeTimedSerializer(_reset_secret(), salt="lamps91-password-reset")
+
+
+def _password_fingerprint(password_hash):
+    return hmac.new(
+        str(_reset_secret()).encode("utf-8"),
+        password_hash.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
 
 
 def _notify_account_created(user):
@@ -270,19 +287,16 @@ class ForgotPassword(Resource):
         if not user:
             return response, 200
 
-        token = secrets.token_urlsafe(32)
-        user.password_reset_token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-        user.password_reset_expires_at = datetime.utcnow() + timedelta(minutes=15)
-        db.session.commit()
+        token = _reset_serializer().dumps({
+            "user_id": user.id,
+            "password_fingerprint": _password_fingerprint(user.password),
+        })
 
         reset_url = current_app.config.get("PASSWORD_RESET_URL") or "http://127.0.0.1:5000/reset-password"
         separator = "&" if "?" in reset_url else "?"
         reset_link = f"{reset_url}{separator}{urlencode({'token': token})}"
         result = send_password_reset_email(user.email, reset_link)
         if result.get("error"):
-            user.password_reset_token_hash = None
-            user.password_reset_expires_at = None
-            db.session.commit()
             current_app.logger.error("Password reset email could not be sent for user %s", user.id)
         return response, 200
 
@@ -291,9 +305,13 @@ class ResetPassword(Resource):
     def get(self):
         token = request.args.get("token", "")
         if not token:
-            return "<h2>Password reset link is missing its token.</h2>", 400, {"Content-Type": "text/html; charset=utf-8"}
+            return Response(
+                "<h2>Password reset link is missing its token.</h2>",
+                status=400,
+                mimetype="text/html",
+            )
         token = escape(token, quote=True)
-        return f"""<!doctype html>
+        html = f"""<!doctype html>
 <html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reset password</title></head>
 <body style="font-family:Arial,sans-serif;max-width:420px;margin:48px auto;padding:0 16px">
 <h2>Reset your LAMPS91 password</h2>
@@ -302,7 +320,8 @@ class ResetPassword(Resource):
 <label>New password<br><input name="password" type="password" required minlength="8" autocomplete="new-password"></label><br><br>
 <label>Confirm new password<br><input name="confirm_password" type="password" required minlength="8" autocomplete="new-password"></label><br><br>
 <button type="submit">Reset password</button>
-</form></body></html>""", 200, {"Content-Type": "text/html; charset=utf-8"}
+</form></body></html>"""
+        return Response(html, status=200, mimetype="text/html")
 
     def post(self):
         data = request.get_json(silent=True) or request.form.to_dict()
@@ -317,21 +336,30 @@ class ResetPassword(Resource):
         if not valid_password:
             return {"error": message}, 400
 
-        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        try:
+            token_data = _reset_serializer().loads(token, max_age=15 * 60)
+        except (BadSignature, SignatureExpired):
+            return {"error": "Reset link is invalid or has expired!"}, 400
+
         user = Users.query.filter_by(
-            password_reset_token_hash=token_hash,
+            id=token_data.get("user_id"),
             deleted_at=None,
             is_active=True,
         ).first()
-        if not user or not user.password_reset_expires_at or user.password_reset_expires_at <= datetime.utcnow():
+        if not user or not hmac.compare_digest(
+            token_data.get("password_fingerprint", ""),
+            _password_fingerprint(user.password),
+        ):
             return {"error": "Reset link is invalid or has expired!"}, 400
 
         user.password = bcrypt.generate_password_hash(password).decode("utf-8")
-        user.password_reset_token_hash = None
-        user.password_reset_expires_at = None
         db.session.commit()
         if request.form:
-            return "<h2>Password reset successfully. You can now sign in with your new password.</h2>", 200, {"Content-Type": "text/html; charset=utf-8"}
+            return Response(
+                "<h2>Password reset successfully. You can now sign in with your new password.</h2>",
+                status=200,
+                mimetype="text/html",
+            )
         return {"message": "Password reset successfully. You can now sign in with your new password."}, 200
 
 
