@@ -6,7 +6,7 @@ from flask_cors import CORS
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
 from flask_jwt_extended import JWTManager
-from models import db
+from models import db, Users
 import os
 from datetime import timedelta
 from resources.pdf_routes import QuotationPDF, InvoicePDF, ReceiptPDF
@@ -89,6 +89,23 @@ migrate = Migrate(app, db)
 cors = CORS(app)
 bcrypt = Bcrypt(app)
 jwt = JWTManager(app)
+
+
+@jwt.token_verification_loader
+def verify_active_account(jwt_header, jwt_payload):
+    try:
+        user_id = int(jwt_payload.get("sub"))
+    except (TypeError, ValueError):
+        return False
+    user = db.session.get(Users, user_id)
+    return bool(user and user.is_active and user.deleted_at is None)
+
+
+@jwt.token_verification_failed_loader
+def inactive_account_token(jwt_header, jwt_payload):
+    return {"error": "Account is inactive or unavailable. Please sign in again."}, 401
+
+
 api = Api(app)
 
 @app.route("/")
